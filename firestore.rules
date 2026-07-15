@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entity-specific validation helpers
+    function isValidIndicator(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 256
+        && data.code is string && data.code.size() <= 64
+        && data.department is string && data.department.size() <= 128
+        && data.frequency is string && (data.frequency == 'Diária' || data.frequency == 'Semanal' || data.frequency == 'Quinzenal' || data.frequency == 'Mensal' || data.frequency == 'Trimestral' || data.frequency == 'Semestral' || data.frequency == 'Anual')
+        && data.unit is string && (data.unit == '%' || data.unit == 'R$' || data.unit == 'Unid.' || data.unit == 'segundos' || data.unit == 'minutos' || data.unit == 'horas' || data.unit == 'dias')
+        && data.goodDirection is string && (data.goodDirection == 'above' || data.goodDirection == 'below')
+        && data.baseValue is number
+        && data.targetValue is number
+        && data.warningLimit is number
+        && data.currentValue is number
+        && data.status is string && (data.status == 'ATUALIZADO' || data.status == 'DEFASADO' || data.status == 'ALERTA')
+        && data.actionsCount is number;
+    }
+
+    function isValidActionPlan(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() <= 256
+        && data.description is string && data.description.size() <= 1024
+        && data.indicatorName is string && data.indicatorName.size() <= 256
+        && data.badge is string && data.badge.size() <= 64
+        && data.responsibleName is string && data.responsibleName.size() <= 128
+        && data.deadline is string && data.deadline.size() <= 64
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.status is string && (data.status == 'ATRASADO' || data.status == 'EM_CURSO' || data.status == 'CONCLUIDO')
+        && data.priority is string && (data.priority == 'BAIXA' || data.priority == 'MEDIA' || data.priority == 'ALTA' || data.priority == 'CRITICA');
+    }
+
+    function isValidCollaborator(data) {
+      return data.name is string && data.name.size() <= 128
+        && data.initials is string && data.initials.size() <= 8
+        && data.activeActions is number
+        && data.delayedActions is number
+        && data.capacity is number
+        && data.status is string && (data.status == 'CRÍTICO' || data.status == 'ALTA' || data.status == 'ESTÁVEL');
+    }
+
+    function isValidHistoryEntry(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.indicatorId is string && data.indicatorId.size() <= 128
+        && data.period is string && data.period.size() <= 64
+        && data.value is number
+        && data.variation is string && data.variation.size() <= 32
+        && data.targetPercentage is number
+        && data.status is string && (data.status == 'ATINGIDA' || data.status == 'ALERTA' || data.status == 'CRITICO');
+    }
+
+    function isValidAuditLogEntry(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.action is string && data.action.size() <= 256
+        && data.user is string && data.user.size() <= 128
+        && data.timestamp is string && data.timestamp.size() <= 128
+        && data.fromValue is string && data.fromValue.size() <= 256
+        && data.toValue is string && data.toValue.size() <= 256;
+    }
+
+    function isValidSystemSeeding(data) {
+      return data.seeded is bool
+        && data.timestamp is string && data.timestamp.size() <= 128;
+    }
+
+    // Collection Security Rules matching our blueprint paths
+    match /system/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(docId) && isValidSystemSeeding(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(docId);
+    }
+
+    match /indicators/{indicatorId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(indicatorId) && isValidIndicator(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(indicatorId);
+    }
+
+    match /actionPlans/{planId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(planId) && isValidActionPlan(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(planId);
+    }
+
+    match /collaborators/{collaboratorId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(collaboratorId) && isValidCollaborator(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(collaboratorId);
+    }
+
+    match /historyEntries/{entryId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(entryId) && isValidHistoryEntry(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(entryId);
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(logId) && isValidAuditLogEntry(request.resource.data);
+      allow update, delete: if false; // Audit logs must be immutable
+    }
+  }
+}

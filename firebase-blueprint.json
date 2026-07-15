@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "Indicator": {
+      "title": "Indicator",
+      "description": "Desempenho e metatricas operacionais e corporativas",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "department": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["Diária", "Semanal", "Quinzenal", "Mensal", "Trimestral", "Semestral", "Anual"] },
+        "unit": { "type": "string", "enum": ["%", "R$", "Unid.", "segundos", "minutos", "horas", "dias"] },
+        "goodDirection": { "type": "string", "enum": ["above", "below"] },
+        "baseValue": { "type": "number" },
+        "targetValue": { "type": "number" },
+        "warningLimit": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "status": { "type": "string", "enum": ["ATUALIZADO", "DEFASADO", "ALERTA"] },
+        "actionsCount": { "type": "number" },
+        "deviation": { "type": "string" },
+        "deviationType": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+        "description": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "lastUpdated": { "type": "string" },
+        "historicalData": { "type": "array" }
+      },
+      "required": ["id", "name", "code", "department", "frequency", "unit", "goodDirection", "baseValue", "targetValue", "warningLimit", "currentValue", "status", "actionsCount"]
+    },
+    "ActionPlan": {
+      "title": "ActionPlan",
+      "description": "Plano de ação focado em recuperar ou evoluir um indicador",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "indicatorId": { "type": "string" },
+        "indicatorName": { "type": "string" },
+        "badge": { "type": "string" },
+        "responsibleName": { "type": "string" },
+        "deadline": { "type": "string" },
+        "progress": { "type": "number" },
+        "status": { "type": "string", "enum": ["ATRASADO", "EM_CURSO", "CONCLUIDO"] },
+        "priority": { "type": "string", "enum": ["BAIXA", "MEDIA", "ALTA", "CRITICA"] },
+        "milestones": { "type": "array" }
+      },
+      "required": ["id", "title", "description", "indicatorName", "badge", "responsibleName", "deadline", "progress", "status", "priority", "milestones"]
+    },
+    "Collaborator": {
+      "title": "Collaborator",
+      "description": "Membros e colaboradores com carga de trabalho",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "initials": { "type": "string" },
+        "activeActions": { "type": "number" },
+        "delayedActions": { "type": "number" },
+        "capacity": { "type": "number" },
+        "status": { "type": "string", "enum": ["CRÍTICO", "ALTA", "ESTÁVEL"] }
+      },
+      "required": ["name", "initials", "activeActions", "delayedActions", "capacity", "status"]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "Lançamento histórico de valores para os indicadores",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "indicatorId": { "type": "string" },
+        "period": { "type": "string" },
+        "value": { "type": "number" },
+        "variation": { "type": "string" },
+        "targetPercentage": { "type": "number" },
+        "status": { "type": "string", "enum": ["ATINGIDA", "ALERTA", "CRITICO"] }
+      },
+      "required": ["id", "indicatorId", "period", "value", "variation", "targetPercentage", "status"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Histórico de auditoria de alterações no portal",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string" },
+        "user": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "fromValue": { "type": "string" },
+        "toValue": { "type": "string" }
+      },
+      "required": ["id", "action", "user", "timestamp", "fromValue", "toValue"]
+    },
+    "SystemSeeding": {
+      "title": "SystemSeeding",
+      "description": "Estado de semeadura do banco de dados",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["seeded", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/SystemSeeding" },
+      "description": "Controle interno do sistema"
+    },
+    "/indicators/{indicatorId}": {
+      "schema": { "$ref": "#/entities/Indicator" },
+      "description": "Coleção de indicadores do portal"
+    },
+    "/actionPlans/{planId}": {
+      "schema": { "$ref": "#/entities/ActionPlan" },
+      "description": "Coleção de planos de ação corporativos"
+    },
+    "/collaborators/{collaboratorId}": {
+      "schema": { "$ref": "#/entities/Collaborator" },
+      "description": "Lista de colaboradores cadastrados"
+    },
+    "/historyEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Registro de lançamentos históricos dos indicadores"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Histórico de logs de auditoria do portal"
+    }
+  }
+}

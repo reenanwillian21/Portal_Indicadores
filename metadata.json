@@ -1,0 +1,6 @@
+{
+  "name": "Portal de Indicadores Corporativos",
+  "description": "Painel inteligente de Gestão Corporativa, monitoramento de metas, planos de ação e indicadores de performance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
